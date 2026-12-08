@@ -442,6 +442,16 @@ if(MSVC)
   # * 非 MSVC 分支使用 shell 环境字符串和源码戳，与上方直接命令执行分支语义不同。
 else()
   # * 构造 Meson 配置参数 非 MSVC 参数列表独立维护，调整功能开关时需同步核对上方 MSVC 分支。
+  if(IOS)
+    # Meson 由宿主执行，四类参数都要明确目标 SDK，避免链接到 macOS 的系统库。 由 ABI 决定程序能否在宿主运行，CPU
+    # 名称相同也不允许省略交叉配置。 FFTW 与 libsamplerate 的私有链接路径不承担系统 SDK 的选择职责。 编译和链接同用一个
+    # triple，meson 的链接探针不能回落到桌面工具链。
+    foreach(args IN ITEMS C_ARGS_VAL CPP_ARGS_VAL C_LINK_ARGS_VAL
+                          CPP_LINK_ARGS_VAL)
+      string(APPEND ${args} " ${ICE_IOS_TARGET_FLAGS}")
+      string(STRIP "${${args}}" ${args})
+    endforeach()
+  endif()
   set(RUBBERBAND_MESON_PREFIX "${RUBBERBAND_INSTALL_DIR}")
   set(RUBBERBAND_MESON_INSTALL_ARGS "")
   if(CMAKE_HOST_WIN32 AND ANDROID)
@@ -481,7 +491,14 @@ else()
   # * Meson 的 host_machine 表示目标平台，Android 不能复用 Windows x86_64。
   set(_rb_target_system windows)
   set(_rb_target_cpu x86_64)
-  if(ANDROID)
+  if(IOS)
+    # Meson 的 Darwin 平台使用 Mach-O；由上方 triple 区分 iOS 的两种 SDK。
+    set(_rb_target_system darwin)
+    set(_rb_target_cpu "${CMAKE_OSX_ARCHITECTURES}")
+    if(_rb_target_cpu STREQUAL "arm64")
+      set(_rb_target_cpu aarch64)
+    endif()
+  elseif(ANDROID)
     set(_rb_target_system android)
     set(_rb_target_cpu "${CMAKE_SYSTEM_PROCESSOR}")
   endif()
