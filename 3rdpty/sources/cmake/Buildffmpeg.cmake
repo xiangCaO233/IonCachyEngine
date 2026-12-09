@@ -36,6 +36,8 @@ endif()
 if(CMAKE_SYSROOT)
   string(APPEND ICE_FFMPEG_TOOLCHAIN_FLAGS " --sysroot=${CMAKE_SYSROOT}")
 endif()
+# FFmpeg 的 configure 只能使用显式传入的 Apple SDK 和目标平台参数。
+string(APPEND ICE_FFMPEG_TOOLCHAIN_FLAGS " ${ICE_IOS_TARGET_FLAGS}")
 string(STRIP "${ICE_FFMPEG_TOOLCHAIN_FLAGS}" ICE_FFMPEG_TOOLCHAIN_FLAGS)
 # * 只提供已配置的 zlib 元数据目录；LAME 通过显式头与库参数参加探测。
 # * 配置命令会同时设置 PKG_CONFIG_PATH 和 PKG_CONFIG_LIBDIR，收窄默认搜索范围。

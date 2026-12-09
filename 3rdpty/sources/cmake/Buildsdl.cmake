@@ -21,6 +21,17 @@ if(ICE_LINKAGE STREQUAL "shared")
   set(ICE_SDL_BUILD_STATIC OFF)
 endif()
 
+# iOS 将视频与音频链接到同一份 SDL。Metal 视图是图形层创建表面的入口。 iOS 主程序需要 SDL 主事件循环及 UIKit
+# 窗口，所以保留视频子系统。 上层使用静态 MoltenVK 并建立 VkSurfaceKHR，SDL 不加载 Vulkan 动态库。 Metal 托管视图由
+# SDL 与系统窗口一起管理，音频继续使用同一个 SDL 实例。
+set(ICE_SDL_VIDEO OFF)
+if(IOS)
+  set(ICE_SDL_VIDEO ON)
+  set(SDL_METAL
+      ON
+      CACHE BOOL "Enable UIKit Metal views" FORCE)
+endif()
+
 # 强制刷新上游缓存，避免重新配置时同时残留两种库类型。
 set(SDL_SHARED
     ${ICE_SDL_BUILD_SHARED}
@@ -116,8 +127,8 @@ endif()
 
 # 关闭窗口、渲染、相机和输入外设功能，避免它们间接扩大音频依赖的系统链接闭包。
 set(SDL_VIDEO
-    OFF
-    CACHE BOOL "Disable Video subsystem" FORCE)
+    ${ICE_SDL_VIDEO}
+    CACHE BOOL "Enable video for iOS" FORCE)
 # SDL_RENDER 与底层窗口独立列出，防止继承的上游缓存重新开启渲染器。
 set(SDL_RENDER
     OFF

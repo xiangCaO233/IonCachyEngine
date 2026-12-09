@@ -131,6 +131,8 @@ ExternalProject_Add(
     -DZLIB_INSTALL=ON
     # 检查只关注源码时间，不验证已安装库是否被删除或编译参数是否已变化。 外部配置最后覆盖为当前 NDK 目标，桌面构建时此列表为空。
     ${ICE_ANDROID_CMAKE_ARGS}
+    # Apple SDK 与 ABI 同时覆盖，避免 arm64 Simulator 回落到 iPhoneOS。
+    ${ICE_IOS_CMAKE_ARGS}
   BUILD_COMMAND sh -c
                 "${ICE_ZLIB_SOURCE_READY_TEST} || '${CMAKE_COMMAND}' --build ."
   # 外层 Ninja 的并行任务数不会显式附加到这里的子 cmake --build 命令。 编译成功后才安装；安装、复制和 touch

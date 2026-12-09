@@ -103,6 +103,12 @@ ExternalProject_Add(
              # 外部配置最后覆盖为当前 NDK 目标，桌面构建时此列表为空。
              ${ICE_ANDROID_CMAKE_ARGS}
   BUILD_BYPRODUCTS "${ICE_OGG_STATIC_LIBRARY}")
+# iOS 的 Find 模块按 SDK 限定搜索路径。已构建的 Ogg 位于同一私有前缀。
+set(ICE_XIPH_VORBIS_OGG_ARGS "")
+if(IOS)
+  set(ICE_XIPH_VORBIS_OGG_ARGS "-DOGG_LIBRARY=${ICE_OGG_STATIC_LIBRARY}"
+                               "-DOGG_INCLUDE_DIR=${ICE_XIPH_INCLUDE_DIR}")
+endif()
 # Vorbis 的编码入口在 vorbisenc，解码和公用算法在 vorbis，两个归档都要保留。 CMAKE_PREFIX_PATH 指向 Ogg
 # 安装根，避免不慎链接宿主机另一版本的 Ogg。
 ExternalProject_Add(
@@ -112,7 +118,9 @@ ExternalProject_Add(
   UPDATE_COMMAND ""
   # Vorbis 配置依赖 Ogg 安装完毕，不只是编译顺序依赖。
   DEPENDS ogg_project
-  CMAKE_ARGS ${ICE_XIPH_CMAKE_ARGS} -DCMAKE_PREFIX_PATH=${ICE_XIPH_INSTALL_DIR}
+  CMAKE_ARGS ${ICE_XIPH_CMAKE_ARGS}
+             -DCMAKE_PREFIX_PATH=${ICE_XIPH_INSTALL_DIR}
+             ${ICE_XIPH_VORBIS_OGG_ARGS}
              # 外部配置最后覆盖为当前 NDK 目标，桌面构建时此列表为空。
              ${ICE_ANDROID_CMAKE_ARGS}
   BUILD_BYPRODUCTS "${ICE_VORBIS_STATIC_LIBRARY}"

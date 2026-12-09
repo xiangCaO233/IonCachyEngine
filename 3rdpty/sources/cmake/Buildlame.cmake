@@ -68,6 +68,11 @@ if(CMAKE_SYSROOT)
   string(APPEND ICE_LAME_C_FLAGS " --sysroot=${CMAKE_SYSROOT}")
   string(APPEND ICE_LAME_LINK_FLAGS " --sysroot=${CMAKE_SYSROOT}")
 endif()
+if(IOS)
+  # Autotools 的编译、链接和预处理都要使用 iOS SDK；宿主探针不能决定目标 ABI。
+  string(APPEND ICE_LAME_C_FLAGS " ${ICE_IOS_TARGET_FLAGS}")
+  string(APPEND ICE_LAME_LINK_FLAGS " ${ICE_IOS_TARGET_FLAGS}")
+endif()
 if(NOT MSVC)
   # 非 MSVC 静态归档保留 PIC，以便最终被嵌入共享库，不改变 LAME 的静态库类型。
   string(APPEND ICE_LAME_C_FLAGS " -fPIC")
@@ -100,7 +105,9 @@ endif()
 
 # 以命令列表传递环境赋值，工具和 flags 只影响本次 configure，不改宿主环境。
 set(ICE_LAME_CPP_ENV "")
-if(ANDROID)
+if(IOS)
+  set(ICE_LAME_CPP_ENV "CPPFLAGS=${ICE_IOS_TARGET_FLAGS}")
+elseif(ANDROID)
   # Autotools 的预处理探针不读取 CFLAGS，必须单独保留目标 triple 与 sysroot。 Windows NDK
   # 默认预处理目标是宿主，漏传会把标准 C 头误判为不存在。
   set(ICE_LAME_CPP_ENV
@@ -156,6 +163,14 @@ if(MSVC AND CMAKE_CROSSCOMPILING)
 elseif(ANDROID)
   # Autotools 不能在宿主执行 Android 程序，必须显式声明交叉 host。
   list(APPEND ICE_LAME_CONFIGURE_COMMAND "--host=${CMAKE_C_COMPILER_TARGET}")
+elseif(IOS)
+  # Apple 目标不能用运行 conftest 的方式探测；Autotools 用 Darwin 作为机器类型。 传统 config.sub 使用
+  # aarch64；实际 Mach-O 平台仍由 Clang 参数决定。
+  set(_ice_lame_cpu "${CMAKE_OSX_ARCHITECTURES}")
+  if(_ice_lame_cpu STREQUAL "arm64")
+    set(_ice_lame_cpu "aarch64")
+  endif()
+  list(APPEND ICE_LAME_CONFIGURE_COMMAND "--host=${_ice_lame_cpu}-apple-darwin")
 elseif(CMAKE_CROSSCOMPILING AND MINGW_TOOLCHAIN_PREFIX)
   # autotools 无法只靠 CC 判断交叉目标；显式传入 --host，避免 configure 尝试运行 Windows 测试程序。
   list(APPEND ICE_LAME_CONFIGURE_COMMAND "--host=${MINGW_TOOLCHAIN_PREFIX}")
